@@ -1,0 +1,245 @@
+{
+  "name": "Posters",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "eccfeee2-ba18-4add-839a-a0ecb0f42387",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Ljo-IPEQLZD0az5WqzvlX5r9tZGE2ng64A-STecFePw",
+          "mode": "list",
+          "cachedResultName": "Birthdays",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ljo-IPEQLZD0az5WqzvlX5r9tZGE2ng64A-STecFePw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 697188802,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ljo-IPEQLZD0az5WqzvlX5r9tZGE2ng64A-STecFePw/edit#gid=697188802"
+        },
+        "options": {}
+      },
+      "id": "548b9653-d05f-4bb6-904a-c4b017e99eb6",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5ztJt69MKWdi8ycv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Today's date in India\nconst now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));\nconst td = now.getDate(), tm = now.getMonth() + 1;\nconst isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;\nconst MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];\n\n// Find a column even if its header is slightly different (DOB, Date of Birth, extra spaces)\nfunction getField(row, re) {\n  const key = Object.keys(row).find(k => re.test(k.trim()));\n  return key ? row[key] : undefined;\n}\n\n// Understand many date formats\nfunction parse(v) {\n  if (v === undefined || v === null || v === '') return null;\n  if (typeof v === 'number') {                                   // 34665\n    const dt = new Date(Math.round((v - 25569) * 86400000));\n    return { d: dt.getUTCDate(), m: dt.getUTCMonth() + 1 };\n  }\n  const s = String(v).trim();\n  let p = s.match(/(\\d{1,2})[\\s\\-\\/.]*([A-Za-z]{3,})/);          // 27-Nov-1995, 27 November 1995\n  if (p) { const m = MONTHS.indexOf(p[2].slice(0,3).toLowerCase()) + 1; if (m) return { d: +p[1], m }; }\n  p = s.match(/([A-Za-z]{3,})[\\s\\-\\/.]*(\\d{1,2})/);              // November 27, 1995\n  if (p) { const m = MONTHS.indexOf(p[1].slice(0,3).toLowerCase()) + 1; if (m) return { d: +p[2], m }; }\n  p = s.match(/^(\\d{4})[\\-\\/.](\\d{1,2})[\\-\\/.](\\d{1,2})/);       // 1995-11-27\n  if (p) return { d: +p[3], m: +p[2] };\n  p = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})/);                     // 27/11/1995 or 11/27/1995\n  if (p) {\n    const a = +p[1], b = +p[2];\n    if (b > 12 && a <= 12) return { d: b, m: a };                // US style: month first\n    return { d: a, m: b };                                       // Indian style: day first\n  }\n  return null;\n}\n\n// Keep only people whose birthday is today\nreturn $input.all()\n  .filter(i => {\n    const b = parse(getField(i.json, /^(birth|dob|date)/i));\n    if (!b) return false;\n    if (b.d === 29 && b.m === 2 && !isLeap(now.getFullYear())) return td === 28 && tm === 2;\n    return b.d === td && b.m === tm;\n  })\n  .map(i => ({ json: { Name: String(getField(i.json, /name/i) || '').trim() } }));"
+      },
+      "id": "1f31b363-84d7-49b2-b3ea-563443ded17e",
+      "name": "Todays Birthdays",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1Z3k1JSzgMhK0CzWY2e9UcrwA4OBw0klQ",
+          "mode": "list",
+          "cachedResultName": "birthday-template.png",
+          "cachedResultUrl": "https://drive.google.com/file/d/1Z3k1JSzgMhK0CzWY2e9UcrwA4OBw0klQ/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "id": "1db87f0c-6df7-48d8-baca-9d0f7b7405f1",
+      "name": "Get Template",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        672,
+        0
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ha20wPXxvCZXL1CO",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "text": "={{ $('Todays Birthdays').item.json.Name }}",
+        "fontSize": 50,
+        "fontColor": "#0B1F4B",
+        "positionX": 0,
+        "positionY": -204,
+        "options": {
+          "font": "/usr/share/fonts/truetype/msttcorefonts/Georgia_Bold_Italic.ttf"
+        }
+      },
+      "id": "a9a6ca05-6077-4b88-b960-8afef29c7edc",
+      "name": "Edit Image",
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "destinationKey": "Poster",
+        "options": {}
+      },
+      "id": "6b774f24-fc46-423e-b489-833f3e07a9fd",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gate.whapi.cloud/messages/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"120363420032657490@g.us\",\n  \"media\": \"data:image/png;base64,{{ $json.Poster }}\",\n  \"caption\": \"🎉 Happy Birthday {{ $('Todays Birthdays').item.json.Name }}! Wishing you a wonderful year ahead. – Team Share India\"\n}\n",
+        "options": {}
+      },
+      "id": "c92d5e71-4c12-44f8-9d7a-96ceb8055eef",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "6Pn4gcnPBimyYXS3",
+          "name": "Whapi"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Todays Birthdays",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todays Birthdays": {
+      "main": [
+        [
+          {
+            "node": "Get Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Template": {
+      "main": [
+        [
+          {
+            "node": "Edit Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Image": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "db9504cb-f510-42f8-b6f1-ff508b70b7f2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9db5fe890a3e0a3e7a123d4cf9b0cb08534f466a30a28692dbb608e3331e682b"
+  },
+  "nodeGroups": [],
+  "id": "LFhdFGEEDWwpATUX",
+  "tags": []
+}
